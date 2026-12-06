@@ -21,7 +21,7 @@ sudo bash install.sh
 也可指定固定版本安装：
 
 ```sh
-sudo bash install.sh --version v0.65.0
+sudo bash install.sh --version v0.67.1
 ```
 
 查看全部可用参数（数据库、端口、后台入口、HTTPS 证书、非交互安装等）：
@@ -32,7 +32,7 @@ bash install.sh --help
 
 ## 在线升级与常用维护
 
-新安装默认启用独立在线升级服务，可在管理台「系统 → 面板升级」中检查更新、查看更新说明并一键升级（升级前自动备份，失败自动回滚）。
+新安装默认启用独立在线升级服务，可在管理台系统管理的面板升级页面检查更新、查看更新说明并一键升级（升级前自动备份，失败自动回滚）。
 
 已有兼容部署如需补齐或刷新升级服务，可执行：
 
@@ -46,7 +46,6 @@ sudo bash install.sh --enable-upgrade
 yznextctl status             # 查看升级状态
 yznextctl check              # 检查最新正式版本
 yznextctl upgrade --confirm  # 命令行确认升级
-yznextctl history            # 查看升级历史与备份占用
 yznextctl logs               # 查看面板与升级服务最近日志
 yznextctl update port        # 修改面板监听端口
 ```
