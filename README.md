@@ -21,7 +21,7 @@ sudo bash install.sh
 也可指定固定版本安装：
 
 ```sh
-sudo bash install.sh --version v0.71.0
+sudo bash install.sh --version v0.71.1
 ```
 
 查看全部可用参数（数据库、端口、后台入口、HTTPS 证书、非交互安装等）：
