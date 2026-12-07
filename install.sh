@@ -688,8 +688,8 @@ WantedBy=multi-user.target
 EOF
 }
 configure_upgrade() {
-  # Keep the updater executable and service policy installer-managed.
-  # Online upgrades can refresh only the verified maintenance command here.
+  # Keep the updater service unit and policy installer-managed.
+  # Online upgrades refresh verified executables in /opt/yznext/updater after health checks pass.
   install -d -m 0750 -o root -g yznext /var/lib/yznext-updater /opt/yznext/updater
   install -d -m 0700 -o root -g root /var/lib/yznext-updater/backups
   install -m 0755 -o root -g root "$TASK_DIR/package/yznext-updater" /opt/yznext/updater/yznext-updater.new
