@@ -83,9 +83,6 @@ finish_install() {
     else
       info '请根据上述提示处理问题后，重新运行原安装命令。'
     fi
-    if [[ ${ENABLE_UPGRADE:-false} == true ]]; then
-      info '补齐在线升级请沿用 --enable-upgrade 参数。'
-    fi
   fi
   if [[ -n ${TASK_DIR:-} && -d $TASK_DIR ]]; then rm -rf -- "$TASK_DIR"; fi
   exit "$status"
@@ -335,10 +332,49 @@ YZboard Next 安装
   --github-token-file FILE       私有发布源的只读 GitHub 凭据
   --package-file FILE --checksums-file FILE
                                 使用本地发布包和 SHA256SUMS
-  --enable-upgrade              为已安装的兼容版本补齐在线升级服务
 新安装默认启用在线升级；重复运行保留已有安装。在线升级只更新面板。
 安装日志：/etc/yznext/install.log；软件包锁占用最多等待 120 秒。
 EOF
+}
+yznextctl_bin() {
+  if [[ -n ${YZNEXTCTL_BIN:-} && -x $YZNEXTCTL_BIN ]]; then
+    printf '%s' "$YZNEXTCTL_BIN"
+  elif [[ -x /opt/yznext/updater/yznextctl ]]; then
+    printf '%s' /opt/yznext/updater/yznextctl
+  elif [[ -n ${TASK_DIR:-} && -x $TASK_DIR/package/yznextctl ]]; then
+    printf '%s' "$TASK_DIR/package/yznextctl"
+  elif command -v yznextctl >/dev/null 2>&1; then
+    command -v yznextctl
+  else
+    fail '未找到 yznextctl 维护程序'
+  fi
+}
+stage_yznextctl() {
+  install -d -m 0750 -o root -g yznext /opt/yznext /opt/yznext/updater
+  install -m 0755 -o root -g root "$TASK_DIR/package/yznextctl" /opt/yznext/updater/yznextctl.new
+  mv -f /opt/yznext/updater/yznextctl.new /opt/yznext/updater/yznextctl
+}
+verify_archive_checksum() {
+  local archive=$1 sums=$2 base expected actual size
+  size=$(stat -c '%s' "$archive") || return 1
+  ((size <= 536870912)) || { info '发布包超出大小限制'; return 1; }
+  base=$(basename -- "$archive")
+  expected=$(awk -v target="$base" '
+    NF == 2 {
+      name = $2
+      sub(/^\*/, "", name)
+      if (name == target) {
+        count++
+        digest = tolower($1)
+      }
+    }
+    END {
+      if (count == 1) print digest
+    }
+  ' "$sums")
+  [[ -n $expected ]] || { info '发布包校验失败'; return 1; }
+  actual=$(sha256sum -- "$archive" | awk '{print tolower($1)}') || return 1
+  [[ $actual == "$expected" ]] || { info '发布包校验失败'; return 1; }
 }
 prepare_release() {
   stage '获取安装包'
@@ -367,55 +403,36 @@ PY
   fi
   [[ -f $PACKAGE_FILE && -f $CHECKSUMS_FILE ]] || fail '需要发布包及对应 SHA256SUMS'
   stage '校验并解压安装包'
+  verify_archive_checksum "$PACKAGE_FILE" "$CHECKSUMS_FILE" || fail '发布包校验失败'
   mkdir "$TASK_DIR/package"
-  run_logged python3 - "$PACKAGE_FILE" "$CHECKSUMS_FILE" "$TASK_DIR/package" "$ARCH" "${VERSION:-}" <<'PY'
-import hashlib,json,pathlib,re,shutil,sys,tarfile
-archive,sums,destination,arch,requested=sys.argv[1:]
-archive=pathlib.Path(archive);root=pathlib.Path(destination)
-def digest_file(p):
- h=hashlib.sha256()
- with p.open('rb') as f:
-  for block in iter(lambda:f.read(1024*1024),b''):h.update(block)
- return h.hexdigest()
-matches=[line.split()[0] for line in pathlib.Path(sums).read_text().splitlines() if len(line.split())==2 and line.split()[1].lstrip('*')==archive.name]
-if len(matches)!=1 or digest_file(archive)!=matches[0]:sys.exit('发布包校验失败')
-if archive.stat().st_size>512*1024**2:sys.exit('发布包超出大小限制')
-with tarfile.open(archive) as tar:
- members=tar.getmembers()
- if len(members)>20000 or sum(m.size for m in members)>1024**3:sys.exit('发布包超出大小限制')
- seen=set()
- for m in members:
-  p=pathlib.PurePosixPath(m.name)
-  if p.is_absolute() or '..' in p.parts or '\\' in m.name or not (m.isfile() or m.isdir()):sys.exit('发布包包含非法路径或文件类型')
-  if str(p) in seen:sys.exit('发布包含重复文件')
-  seen.add(str(p))
- # Extract only validated plain files/directories; never apply archive ownership,
- # links or special modes. This also works before tarfile gained data filters.
- for m in members:
-  target=root/pathlib.PurePosixPath(m.name)
-  if m.isdir():target.mkdir(parents=True,exist_ok=True);continue
-  target.parent.mkdir(parents=True,exist_ok=True)
-  with tar.extractfile(m) as source,target.open('xb') as output:shutil.copyfileobj(source,output)
-manifest=json.loads((root/'release.json').read_text())
-if manifest['platform']!='linux/'+arch:sys.exit('发布包架构不匹配')
-if not re.fullmatch(r'v?[0-9]+\.[0-9]+\.[0-9]+',manifest['version']):sys.exit('版本格式错误')
-version='v'+manifest['version'].lstrip('v')
-if requested and requested!=version:sys.exit('发布包版本与所选版本不一致')
-name_version=re.fullmatch(r'yzboard-next-(v[0-9]+\.[0-9]+\.[0-9]+)-linux-(amd64|arm64)\.tar\.gz',archive.name)
-if name_version and (name_version[1]!=version or name_version[2]!=arch):sys.exit('发布包名称与清单版本或架构不一致')
-for name,digest in manifest['files'].items():
- p=pathlib.PurePosixPath(name)
- if p.is_absolute() or '..' in p.parts or '\\' in name or str(p)!=name:sys.exit('发布清单路径错误')
- if digest_file(root/name)!=digest:sys.exit('包内文件校验失败')
-if not all((root/name).is_file() for name in ('yznext','yznext-updater','yznextctl','web/dist/index.html')):sys.exit('发布包缺少后端、前端、升级程序或维护命令')
-if manifest.get('updater_compatible')!=2:sys.exit('请使用支持升级协议 2 的配套发布包（0.50.0 起）')
-for name in ('yznext','yznext-updater','yznextctl','web/dist/index.html'):
- if name not in manifest['files']:sys.exit('发布清单未覆盖必要文件')
-if not manifest.get('installer_compatible'):sys.exit('此版本不支持安装初始化，请使用0.48.0及之后的配套发布包')
-for p in root.rglob('*'):
- if p.is_file() and p.relative_to(root).as_posix() not in manifest['files'] and p.relative_to(root).as_posix() not in ('release.json','README.md','CHANGELOG.md'):
-  sys.exit('发布包包含未经清单校验的文件')
-PY
+  local boot_ctl=${YZNEXTCTL_BIN:-}
+  if [[ -z $boot_ctl ]]; then
+    local member
+    member=$(tar -tvzf "$PACKAGE_FILE" | awk '
+      /^-/ {
+        name = $NF
+        clean = name
+        sub(/^\.\//, "", clean)
+        if (clean == "yznextctl") {
+          count++
+          found = name
+        }
+      }
+      END {
+        if (count == 1) print found
+      }
+    ') || fail '无法读取发布包内容'
+    [[ -n $member ]] || fail '发布包缺少维护命令 yznextctl'
+    boot_ctl="$TASK_DIR/yznextctl.boot"
+    tar -xOzf "$PACKAGE_FILE" "$member" >"$boot_ctl" || fail '提取 yznextctl 失败'
+    chmod 0755 "$boot_ctl"
+  fi
+  run_logged "$boot_ctl" internal-install extract-package \
+    --archive "$PACKAGE_FILE" \
+    --dest "$TASK_DIR/package" \
+    --arch "$ARCH" \
+    --version "${VERSION:-}" || fail '安装包校验或解压失败'
+  rm -f -- "$TASK_DIR/yznextctl.boot"
   info '安装包校验通过'
 }
 release_asset_url() {
@@ -428,22 +445,9 @@ print(matches[0]['url' if sys.argv[3] else 'browser_download_url'])
 PY
 }
 postgres_probe() {
-  export DATABASE_URL
-  python3 <<'PY'
-import os,subprocess,urllib.parse,sys
-u=urllib.parse.urlsplit(os.environ['DATABASE_URL'])
-if u.scheme not in ('postgres','postgresql'):sys.exit('请提供 PostgreSQL URI 连接地址')
-env=os.environ.copy()
-for key,value in {'PGHOST':u.hostname or 'localhost','PGPORT':str(u.port or 5432),'PGDATABASE':u.path.lstrip('/'),
-                  'PGUSER':u.username or '', 'PGPASSWORD':u.password or ''}.items():env[key]=urllib.parse.unquote(value)
-for k,v in urllib.parse.parse_qsl(u.query):
- if k in ('host','port','sslmode','sslrootcert','sslcert','sslkey','connect_timeout','options'):env['PG'+k.upper()]=v
-env.setdefault('PGCONNECT_TIMEOUT','5')
-r=subprocess.run(['psql','-X','-w','-v','ON_ERROR_STOP=1','-Atqc','SELECT 1'],env=env,capture_output=True)
-if r.returncode:sys.exit(r.returncode)
-r=subprocess.run(['psql','-X','-w','-Atqc',"SELECT to_regclass('admin_security') IS NOT NULL"],env=env,capture_output=True,text=True)
-if r.returncode or r.stdout.strip()=='t':sys.exit('数据库中已有面板，请沿用原安装配置，不执行新安装')
-PY
+  local ctl
+  ctl=$(yznextctl_bin)
+  DATABASE_URL="$DATABASE_URL" "$ctl" internal-install postgres-probe
 }
 prepare_postgres() {
   stage '准备 PostgreSQL 数据库'
@@ -479,52 +483,19 @@ prepare_postgres() {
   info 'PostgreSQL 数据库已就绪'
 }
 redis_probe() {
-  REDIS_PROBE_URL="$1" runuser -u yznext --preserve-environment -- python3 <<'PY'
-import os
-import socket,sys
-from urllib.parse import urlsplit,unquote
-u=urlsplit(os.environ['REDIS_PROBE_URL'])
-try:
- if u.scheme=='unix':
-  s=socket.socket(socket.AF_UNIX);s.settimeout(2);s.connect(u.path)
- else:s=socket.create_connection((u.hostname or '127.0.0.1',u.port or 6379),2)
- f=s.makefile('rb')
- def cmd(*args):
-  b=[str(x).encode() for x in args];s.sendall(b'*'+str(len(b)).encode()+b'\r\n'+b''.join(b'$'+str(len(x)).encode()+b'\r\n'+x+b'\r\n' for x in b));return f.readline().rstrip()
- if u.password:
-  auth=['AUTH'];auth+=([unquote(u.username)] if u.username else []);auth+=[unquote(u.password)]
-  if cmd(*auth)!=b'+OK':sys.exit(1)
- if cmd('PING')!=b'+PONG':sys.exit(1)
-except (OSError,ValueError):sys.exit(1)
-PY
+  local ctl
+  ctl=$(yznextctl_bin)
+  if [[ $EUID == 0 ]] && id yznext >/dev/null 2>&1; then
+    REDIS_PROBE_URL="$1" runuser -u yznext --preserve-environment -- "$ctl" internal-install redis-probe
+  else
+    REDIS_PROBE_URL="$1" "$ctl" internal-install redis-probe
+  fi
 }
 select_redis_database() {
   # Reserve an empty logical database without flushing any existing data.
-  REDIS_PROBE_URL="$REDIS_URL" python3 <<'PY'
-import os,socket,sys,urllib.parse
-u=urllib.parse.urlsplit(os.environ['REDIS_PROBE_URL'])
-if u.scheme=='unix':
- s=socket.socket(socket.AF_UNIX);s.settimeout(3);s.connect(u.path)
-else:s=socket.create_connection((u.hostname or '127.0.0.1',u.port or 6379),3)
-f=s.makefile('rb')
-def cmd(*a):
- b=[str(x).encode() for x in a];s.sendall(b'*'+str(len(b)).encode()+b'\r\n'+b''.join(b'$'+str(len(x)).encode()+b'\r\n'+x+b'\r\n' for x in b));return f.readline().rstrip()
-if u.password:
- a=['AUTH'];a+=([urllib.parse.unquote(u.username)] if u.username else []);a+=[urllib.parse.unquote(u.password)]
- if cmd(*a)!=b'+OK':sys.exit('Redis 认证失败')
-for db in range(15,0,-1):
- if cmd('SELECT',db)!=b'+OK':continue
- if cmd('DBSIZE')!=b':0':continue
- if cmd('SET','yz:installation','yznext','NX')!=b'+OK':continue
- query=[(k,v) for k,v in urllib.parse.parse_qsl(u.query,keep_blank_values=True) if k!='db']
- if u.scheme=='unix':
-  query.append(('db',str(db)))
-  u=u._replace(query=urllib.parse.urlencode(query))
- else:u=u._replace(path='/'+str(db),query=urllib.parse.urlencode(query))
- print(urllib.parse.urlunsplit(u))
- break
-else:sys.exit('已有 Redis 没有空闲逻辑库，请提供独立 Redis')
-PY
+  local ctl
+  ctl=$(yznextctl_bin)
+  REDIS_PROBE_URL="$REDIS_URL" "$ctl" internal-install redis-select-db
 }
 prepare_redis() {
   stage '配置缓存'
@@ -674,7 +645,7 @@ write_config() {
   python3 <<'PY'
 import os,pathlib,tempfile
 values={k:os.environ[k] for k in ('DATABASE_DRIVER','DATABASE_URL','REDIS_URL','CACHE_MODE','ADMIN_USER','ADMIN_PASSWORD','ADMIN_SETUP_PENDING','SITE_URL','ADMIN_ORIGIN','ADMIN_ADDR','ADMIN_PATH','TLS_CERT','TLS_KEY')}
-values.update(PANEL_PUBLIC='true',CACHE_FILE='/var/lib/yznext/local-state.json',ADMIN_AUTH_KEY_FILE='/var/lib/yznext/admin-auth.key',WEB_DIR='/opt/yznext/current/web/dist')
+values.update(PANEL_PUBLIC='true',CACHE_FILE='/var/lib/yznext/local-state.json',ADMIN_AUTH_KEY_FILE='/var/lib/yznext/admin-auth.key',WEB_DIR='/opt/yznext/current/web/dist',UPDATER_SOCKET='/run/yznext-updater/control.sock',UPDATER_HEALTH_SOCKET='/run/yznext-health/ready.sock',UPDATER_MAINTENANCE_FILE='/var/lib/yznext-updater/maintenance')
 def quote(v):return '"'+v.replace('\\','\\\\').replace('"','\\"')+'"'
 p=pathlib.Path('/etc/yznext/panel.env')
 text=''.join(k+'='+quote(v)+'\n' for k,v in values.items())
@@ -708,6 +679,8 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadWritePaths=/var/lib/yznext
+RuntimeDirectory=yznext-health
+RuntimeDirectoryMode=0700
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 [Install]
@@ -738,29 +711,6 @@ values={'install_dir':'/opt/yznext','state_dir':'/var/lib/yznext-updater','data_
 if pathlib.Path('/etc/yznext/github-token').is_file():values['github_token_file']='/etc/yznext/github-token'
 p.write_text(json.dumps(values,indent=2)+'\n');p.chmod(0o600)
 PY
-  install -d -m 0755 /etc/systemd/system/yznext-panel.service.d
-  cat >/etc/systemd/system/yznext-panel.service.d/upgrade.conf <<'EOF'
-[Service]
-ExecStart=
-ExecStart=/opt/yznext/current/yznext
-Environment=WEB_DIR=/opt/yznext/current/web/dist
-Environment=UPDATER_SOCKET=/run/yznext-updater/control.sock
-Environment=UPDATER_HEALTH_SOCKET=/run/yznext-health/ready.sock
-Environment=UPDATER_MAINTENANCE_FILE=/var/lib/yznext-updater/maintenance
-RuntimeDirectory=yznext-health
-RuntimeDirectoryMode=0700
-EOF
-  # EnvironmentFile has precedence over Environment; override only upgrade keys.
-  cat >/etc/yznext/upgrade.env <<'EOF'
-WEB_DIR=/opt/yznext/current/web/dist
-UPDATER_SOCKET=/run/yznext-updater/control.sock
-UPDATER_HEALTH_SOCKET=/run/yznext-health/ready.sock
-UPDATER_MAINTENANCE_FILE=/var/lib/yznext-updater/maintenance
-EOF
-  chmod 0600 /etc/yznext/upgrade.env
-  cat >>/etc/systemd/system/yznext-panel.service.d/upgrade.conf <<'EOF'
-EnvironmentFile=/etc/yznext/upgrade.env
-EOF
   cat >/etc/systemd/system/yznext-updater.service <<'EOF'
 [Unit]
 Description=YZboard Next panel updater
@@ -926,49 +876,6 @@ PY
   info '在线升级已启用；安装信息保存在 /etc/yznext/installation.txt。'
   info "安装日志：$INSTALL_LOG"
 }
-enable_existing_upgrade() {
-  stage '检查已有安装'
-  [[ -f /etc/yznext/panel.env && -f /opt/yznext/release.json ]] || fail '需要标准安装目录与原始配置，不能为未知部署自动开启升级'
-  python3 <<'PY'
-import json,pathlib,sys
-m=json.loads(pathlib.Path('/opt/yznext/release.json').read_text())
-if m.get('updater_compatible') not in (1,2):sys.exit('已安装版本尚未包含升级接口，请先部署0.49.0及之后的配套面板版本，再补齐升级配置')
-PY
-  # Inspect without evaluating the environment file as a shell script.
-  if python3 - <<'PY'
-import pathlib,sys
-text=pathlib.Path('/etc/yznext/panel.env').read_text()
-sys.exit(0 if any(line.startswith('DATABASE_DRIVER=') and 'postgres' in line for line in text.splitlines()) else 1)
-PY
-  then
-    command -v pg_dump >/dev/null && command -v pg_restore >/dev/null || packages postgresql-client
-  fi
-  prepare_release
-  [[ ! -e /var/lib/yznext-updater/maintenance ]] || fail '升级或恢复尚未完成，请先处理原任务'
-  if systemctl cat yznext-updater.service >/dev/null 2>&1; then
-    systemctl stop yznext-updater.service || fail '无法停止已有升级服务'
-  fi
-  if [[ -d /var/lib/yznext-updater ]]; then
-    exec 8>/var/lib/yznext-updater/executor.lock
-    flock -n 8 || fail '另一个升级程序仍在执行'
-  fi
-  [[ ! -e /var/lib/yznext-updater/maintenance ]] || fail '升级或恢复尚未完成，请先处理原任务'
-  if [[ ! -L /opt/yznext/current ]]; then
-    local existing_version
-    existing_version=$(python3 -c "import json;print('v'+json.load(open('/opt/yznext/release.json'))['version'].lstrip('v'))")
-    install -d -m 0755 "/opt/yznext/releases/$existing_version"
-    cp -a /opt/yznext/yznext /opt/yznext/web /opt/yznext/release.json "/opt/yznext/releases/$existing_version/"
-    ln -s "releases/$existing_version" /opt/yznext/current
-  fi
-  stage '配置在线升级'
-  configure_upgrade
-  if [[ -e /var/lib/yznext-updater/executor.lock ]]; then exec 8>&-; fi
-  stage '启动升级服务并重启面板'
-  run_logged systemctl daemon-reload
-  run_logged systemctl enable --now yznext-updater.service
-  run_logged systemctl restart yznext-panel.service
-  info '在线升级能力已配置，请进入管理台「面板升级」。账号、路径、证书和业务数据沿用原配置。'
-}
 main() {
   INSTALL_MAIN_PID=$BASHPID INSTALL_STAGE=安装准备 INSTALL_ERROR="" INSTALL_ERROR_LINE="" INSTALL_RESUMABLE=false
   TASK_DIR="" INSTALL_LOG=""
@@ -978,12 +885,11 @@ main() {
   trap 'INSTALL_ERROR="收到终止信号，安装已停止"; exit 143' TERM
   NONINTERACTIVE=false DATABASE_DRIVER="" DATABASE_URL_FILE="" REDIS_MODE=auto REDIS_URL_FILE=""
   SITE_HOST="" PORT="" ADMIN_PATH="" ADMIN_USER="" PASSWORD_FILE="" TLS_MODE="" CERT_FILE="" KEY_FILE="" ACME_EMAIL=""
-  VERSION="" PACKAGE_FILE="" CHECKSUMS_FILE="" GITHUB_TOKEN_FILE="" ENABLE_UPGRADE=false ALLOW_INSECURE_HTTP=false
+  VERSION="" PACKAGE_FILE="" CHECKSUMS_FILE="" GITHUB_TOKEN_FILE="" ALLOW_INSECURE_HTTP=false
   while (($#)); do
     case "$1" in
       --help|-h) usage; return;;
       --yes) NONINTERACTIVE=true; shift; continue;;
-      --enable-upgrade) ENABLE_UPGRADE=true; shift; continue;;
       --allow-insecure-http) ALLOW_INSECURE_HTTP=true; shift; continue;;
       --host) SITE_HOST=${2:?};;
       --port) PORT=${2:?};;
@@ -1028,7 +934,6 @@ main() {
   python3 -c 'import sys;sys.exit(0 if sys.version_info>=(3,8) else "安装器需要 Python 3.8 或更新版本")'
   TASK_DIR=$(mktemp -d /tmp/yznext-install.XXXXXXXX)
   info "系统检查通过，架构：linux/$ARCH"
-  if [[ $ENABLE_UPGRADE == true ]]; then enable_existing_upgrade; return; fi
   if [[ -f /etc/yznext/install-state.json ]]; then
     load_install_state
     INSTALL_RESUMABLE=true
@@ -1036,6 +941,7 @@ main() {
     INSTALL_LOG=/etc/yznext/install.log
     info '继续上次未完成的安装，沿用已保存的账号和配置。'
     prepare_release
+    stage_yznextctl
     complete_install
     return
   fi
@@ -1094,6 +1000,7 @@ main() {
   id yznext >/dev/null 2>&1 || useradd --system --home-dir /var/lib/yznext --shell /usr/sbin/nologin yznext
   install -d -m 0750 -o root -g yznext /etc/yznext /opt/yznext
   install -d -m 0700 -o yznext -g yznext /var/lib/yznext
+  stage_yznextctl
   if [[ -n $GITHUB_TOKEN_FILE && $GITHUB_TOKEN_FILE != /etc/yznext/github-token ]]; then
     install -m 0600 -o root -g root "$GITHUB_TOKEN_FILE" /etc/yznext/github-token
   fi

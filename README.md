@@ -21,7 +21,7 @@ sudo bash install.sh
 也可指定固定版本安装：
 
 ```sh
-sudo bash install.sh --version v0.69.0
+sudo bash install.sh --version v0.71.0
 ```
 
 查看全部可用参数（数据库、端口、后台入口、HTTPS 证书、非交互安装等）：
@@ -33,12 +33,6 @@ bash install.sh --help
 ## 在线升级与常用维护
 
 新安装默认启用独立在线升级服务，可在管理台系统管理的面板升级页面检查更新、查看更新说明并一键升级（升级前自动备份，失败自动回滚）。
-
-已有兼容部署如需补齐或刷新升级服务，可执行：
-
-```sh
-sudo bash install.sh --enable-upgrade
-```
 
 常用本机维护命令（需 `root`）：
 
