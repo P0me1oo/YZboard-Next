@@ -2,6 +2,20 @@
 
 YZboard Next 官方安装脚本与正式发布包分发仓库。配套节点代理见 [YZAgent-Next](https://github.com/P0me1oo/YZAgent-Next)。
 
+## 界面预览
+
+### 管理台节点管理
+
+![管理台节点列表与筛选](screenshots/nodes.png)
+
+### 用户选购套餐
+
+![用户查看套餐价格、流量及续费周期](screenshots/plans.png)
+
+### 用户导入订阅
+
+![用户选择设备和客户端导入订阅](screenshots/subscription.png)
+
 ## 运行要求
 
 - 操作系统：Debian / Ubuntu（systemd）
@@ -21,7 +35,7 @@ sudo bash install.sh
 也可指定固定版本安装：
 
 ```sh
-sudo bash install.sh --version v0.85.2
+sudo bash install.sh --version v0.88.0
 ```
 
 查看全部可用参数（数据库、端口、后台入口、HTTPS 证书、非交互安装等）：
