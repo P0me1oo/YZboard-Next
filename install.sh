@@ -324,7 +324,7 @@ YZboard Next 安装
                                 自定义账号；省略则 YZboard + 随机18位密码
   --redis auto|install|none       默认 auto：可用本机实例自动接入，没有时询问
   --redis-url-file FILE          使用需要认证等特殊配置的已有 Redis
-  --tls off|auto|existing        默认 off；auto 自动申请域名或 IP 证书
+  --tls auto|existing|off        默认 auto，自动申请域名或 IP 证书
   --allow-insecure-http         非交互模式下确认在非回环地址使用明文 HTTP
   --cert FILE --key FILE         使用已有 PEM 证书和私钥
   --email EMAIL                 自动申请证书的账户邮箱
@@ -935,6 +935,10 @@ main() {
   TASK_DIR=$(mktemp -d /tmp/yznext-install.XXXXXXXX)
   info "系统检查通过，架构：linux/$ARCH"
   if [[ -f /etc/yznext/install-state.json ]]; then
+    if [[ ! $(ask '是否沿用上次的选项继续安装 [Y/n]' Y) =~ ^[Yy]$ ]]; then
+      info '已取消续装，保留上次的安装记录。'
+      return
+    fi
     load_install_state
     INSTALL_RESUMABLE=true
     if [[ -z $GITHUB_TOKEN_FILE && -f /etc/yznext/github-token ]]; then GITHUB_TOKEN_FILE=/etc/yznext/github-token; fi
@@ -966,7 +970,7 @@ main() {
   info "已设置站点地址：$SITE_HOST"
   if [[ -z $TLS_MODE ]]; then
     if [[ $NONINTERACTIVE == false ]]; then certificate_options; fi
-    TLS_MODE=$(ask '选择证书方式 [auto/existing/off]' off)
+    TLS_MODE=$(ask '选择证书方式 [auto/existing/off]' auto)
   fi
   [[ $TLS_MODE == off || $TLS_MODE == auto || $TLS_MODE == existing ]] || fail '证书选项错误'
   info "已选择证书方式：$TLS_MODE"
