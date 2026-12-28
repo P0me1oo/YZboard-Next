@@ -18,6 +18,10 @@ sh install.sh
 2. 选择访问方式。自动 HTTPS 需要域名已解析到本机，且公网可访问 80 和 443 端口。也可以导入证书或使用已有反向代理。
 3. 确认安装设置，完成后妥善保存管理入口、账号和初始密码。
 
+## 配套 Agent
+
+v0.0.2 需要配套 [YZAgent-Next v0.0.2](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.2)。从 v0.0.1 升级前先结清待报流量并停止旧节点，升级面板后使用新下载仓库的脚本升级 Agent。
+
 ## 界面预览
 
 以下截图使用 v0.0.1 和演示数据。

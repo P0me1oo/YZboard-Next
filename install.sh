@@ -27,7 +27,7 @@ fetch() {
     curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 12 --retry 2 --max-time 120 \
         "$base/latest/download/$1" -o "$tmp/$1"
 }
-echo '获取 YZboard Next 安装工具'
+printf 'YZboard Next 安装向导\n\n'
 fetch SHA256SUMS
 fetch yzctl
 hash=$(awk '$2=="yzctl" {print $1}' "$tmp/SHA256SUMS")
