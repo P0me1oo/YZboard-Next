@@ -6,6 +6,8 @@ YZboard Next 是使用 Rust 构建的管理面板，内置 Web 管理台、Clari
 
 ## 安装
 
+**v0.0.4 仅限全新安装。** 请使用独立空数据库。旧版请保留原环境，不要在线升级、复用旧库或导入旧备份。
+
 在使用 systemd 或 OpenRC 的 Linux 服务器上，以 root 身份执行以下命令。
 
 ```sh
@@ -20,7 +22,7 @@ sh install.sh
 
 ## 配套 Agent
 
-v0.0.3 需要配套 [YZAgent-Next v0.0.3](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.3)。升级前先结清待报流量并停止旧节点，升级面板后再升级 Agent。
+请使用 [YZAgent-Next v0.0.4](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.4)，在新面板中生成安装凭据。
 
 ## 界面预览
 
@@ -49,6 +51,6 @@ v0.0.3 需要配套 [YZAgent-Next v0.0.3](https://github.com/P0me1oo/YZAgent-Nex
 | `yzctl update` | 检查并安装正式更新 |
 | `yzctl rollback` | 回滚到上一次升级前的快照 |
 
-也可以在管理台的 **系统管理 → 面板升级** 查看更新说明并升级。
+执行更新前，请先在管理台的 **系统管理 → 面板升级** 查看更新说明，确认目标版本支持升级。
 
 [更新日志](CHANGELOG.md)
