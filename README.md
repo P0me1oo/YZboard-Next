@@ -20,7 +20,7 @@ sh install.sh
 
 ## 配套 Agent
 
-v0.0.2 需要配套 [YZAgent-Next v0.0.2](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.2)。从 v0.0.1 升级前先结清待报流量并停止旧节点，升级面板后使用新下载仓库的脚本升级 Agent。
+v0.0.3 需要配套 [YZAgent-Next v0.0.3](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.3)。升级前先结清待报流量并停止旧节点，升级面板后再升级 Agent。
 
 ## 界面预览
 
