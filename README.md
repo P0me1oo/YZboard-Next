@@ -22,11 +22,11 @@ sh install.sh
 
 ## 界面预览
 
-以下截图使用 v0.0.1 和演示数据。
-
 ### 管理台运行概览
 
-![管理台运行概览](screenshots/runtime.png)
+<p align="center">
+  <img src="screenshots/runtime.png" alt="管理台运行概览" width="800">
+</p>
 
 ## 维护
 
