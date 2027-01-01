@@ -7,9 +7,7 @@ YZboard Next 是使用 Rust 构建的管理面板，内置 Web 管理台、Clari
 ## 安装
 
 ```sh
-curl -fL --proto '=https' --proto-redir '=https' -o install.sh \
-  https://github.com/P0me1oo/YZboard-Next/releases/latest/download/install.sh &&
-sh install.sh
+curl -fsSL https://github.com/P0me1oo/YZboard-Next/releases/latest/download/install.sh -o install.sh && sh install.sh
 ```
 
 1. 选择数据库。默认安装本机 PostgreSQL，也可使用内置 SQLite 或已有 PostgreSQL 专用空库。
