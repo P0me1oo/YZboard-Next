@@ -18,7 +18,7 @@ sh install.sh
 
 ## 配套 Agent
 
-请使用 [YZAgent-Next v0.1.0](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.1.0)，在新面板中生成安装凭据。
+请使用 [YZAgent-Next v0.1.1](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.1.1)，在新面板中生成安装凭据。
 
 ## 界面预览
 
