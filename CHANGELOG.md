@@ -2,7 +2,7 @@
 
 ## 0.1.1（2027-01-01）
 
-**配套 [YZAgent-Next v0.1.1](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.1.1)。** v0.0.4 及更早版本请使用独立空库安装并重新绑定节点。已采用 v0.0.5 基线的环境请先备份，启动时自动补齐至迁移 0047。
+**配套 [YZAgent-Next v0.1.1](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.1.1)。** v0.0.4 及更早版本请使用独立空库安装并重新绑定节点。已采用 v0.0.5 基线的环境请先备份，启动时自动补齐至迁移 0047。
 
 - 修复登录设备的来源 IP 已知但归属地和运营商未显示的问题。
 
@@ -20,7 +20,7 @@
 
 ## 0.1.0（2026-12-31）
 
-**配套 [YZAgent-Next v0.1.0](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.1.0)。** v0.0.4 及更早版本请保留原环境，使用独立空库安装并重新绑定节点。已采用 v0.0.5 基线的环境请先备份，启动时自动执行迁移 0045 和 0046。
+**配套 [YZAgent-Next v0.1.0](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.1.0)。** v0.0.4 及更早版本请保留原环境，使用独立空库安装并重新绑定节点。已采用 v0.0.5 基线的环境请先备份，启动时自动执行迁移 0045 和 0046。
 
 - 外部订阅更新增加小来源、地区与协议消失、批量连接变更保护。节点和主机异常可直达对应运行日志。
 
@@ -36,7 +36,7 @@
 
 ## 0.0.4（2026-12-29）
 
-**仅限全新安装。** 请使用独立空数据库和 [YZAgent-Next v0.0.4](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.4)。旧版请保留原环境，不要在线升级、复用旧库或导入旧备份。
+**仅限全新安装。** 请使用独立空数据库和 [YZAgent-Next v0.0.4](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.0.4)。旧版请保留原环境，不要在线升级、复用旧库或导入旧备份。
 
 - 管理台按页面布局显示加载骨架，减少设置表单加载时的错位。
 
@@ -53,7 +53,7 @@
 
 ## 0.0.3（2026-12-29）
 
-- 请配套使用 YZAgent-Next v0.0.3。升级前先结清待报流量并停止旧节点，再升级面板和 Agent。旧版 Agent 请从[新下载地址](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.3)获取安装脚本执行升级。
+- 请配套使用 YZAgent-Next v0.0.3。升级前先结清待报流量并停止旧节点，再升级面板和 Agent。旧版 Agent 请从[新下载地址](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.0.3)获取安装脚本执行升级。
 
 - REALITY 检测结果增加服务器地区，便于区分节点所在地和目标 IP 所在地。
 
@@ -94,7 +94,7 @@
 
 ## 0.0.2（2026-12-28）
 
-- 请配套使用 YZAgent-Next v0.0.2。升级前先结清待报流量并停止旧节点，再升级面板和 Agent。旧版 Agent 请从[新下载地址](https://github.com/P0me1oo/YZAgent-Next-Releases/releases/tag/v0.0.2)获取安装脚本执行升级。
+- 请配套使用 YZAgent-Next v0.0.2。升级前先结清待报流量并停止旧节点，再升级面板和 Agent。旧版 Agent 请从[新下载地址](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.0.2)获取安装脚本执行升级。
 - 管理台可以复制 Agent 安装和追加绑定命令。侧栏新增快捷入口，服务器列表展示磁盘使用率并支持复制 IP，站点及安全设置简化了保存操作。
 
 - 运行计划按业务期限和配置版本更新。空闲时停用独立的周期性核对。
