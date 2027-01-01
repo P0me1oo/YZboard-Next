@@ -28,13 +28,19 @@ curl -fsSL https://github.com/P0me1oo/YZboard-Next/releases/latest/download/inst
 
 ## 维护
 
-运行 `yzctl` 打开维护菜单，也可直接执行以下命令。
+运行 `yzctl` 打开维护菜单，也可直接执行以下命令。菜单和快捷命令都会显示当前步骤和进度。
 
 | 命令 | 用途 |
 | --- | --- |
 | `yzctl status` | 查看服务状态 |
 | `yzctl doctor` | 检查运行环境 |
 | `yzctl update` | 检查并安装正式更新 |
-| `yzctl rollback` | 回滚到上一次升级前的快照 |
+| `yzctl backup` | 暂停服务并创建手动快照，完成后显示快照编号 |
+| `yzctl rollback` | 选择手动快照，恢复程序、数据库和配置 |
+| `yzctl admin username` | 单独更改管理员用户名，可自填或随机生成 |
+| `yzctl admin password` | 修改管理员密码，两次输入均显示明文 |
+| `yzctl admin recover` | 重置账号、密码和登录保护，新凭据仅在终端显示一次，不生成恢复文件 |
+
+升级前建议先手动备份。升级使用的临时快照会在升级成功或恢复成功后清理。改密和完整恢复请使用可信终端，避免共享屏幕或录制会话。
 
 [更新日志](CHANGELOG.md)
