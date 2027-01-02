@@ -1,6 +1,6 @@
 # YZboard Next
 
-YZboard Next 是使用 Rust 构建的管理面板，内置 Web 管理台、Clarity 和 Aurora 用户主题。支持用户与套餐管理、订单、订阅、服务器管理和工单。
+YZboard Next 是使用 Rust 构建的管理面板，内置 Web 管理台、Clarity 用户主题。支持用户与套餐管理、订单、订阅、服务器管理和工单。
 
 本仓库提供 Linux 安装脚本和[正式发行包](https://github.com/P0me1oo/YZboard-Next/releases/latest)。支持 AMD64 和 ARM64，无需在服务器上编译。
 
@@ -16,7 +16,7 @@ curl -fsSL https://github.com/P0me1oo/YZboard-Next/releases/latest/download/inst
 
 ## 配套 Agent
 
-请使用 [YZAgent-Next v0.1.1](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.1.1)，在新面板中生成安装凭据。
+请使用 [YZAgent-Next v0.2.0](https://github.com/P0me1oo/YZAgent-Next/releases/tag/v0.2.0)，在新面板中生成安装凭据。
 
 ## 界面预览
 
